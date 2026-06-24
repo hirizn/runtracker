@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RunTracker">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>RunTracker</title>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1c1c1e;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f5f5f5;
+    --muted: #888;
+    --muted2: #555;
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --green-dim2: rgba(74,222,128,0.2);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.12);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.12);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.12);
+    --coral: #fb923c;
+    --coral-dim: rgba(251,146,60,0.12);
+    --radius: 14px;
+    --radius-sm: 8px;
+    --nav-h: 68px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* SCROLL AREA */
+  .scroll-area {
+    padding: 0 16px;
+    padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+    padding-top: 60px;
+    min-height: 100dvh;
+  }
+
+  /* HEADER */
+  .app-header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 16px 20px 12px;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+    background: rgba(10,10,10,0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 0.5px solid var(--border);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .app-header h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-tag {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: var(--green-dim);
+    color: var(--green);
+    font-weight: 500;
+    border: 0.5px solid rgba(74,222,128,0.25);
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: calc(var(--nav-h) + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 0.5px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 10px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: color 0.15s;
+    padding-top: 8px;
+  }
+  .nav-item svg { width: 22px; height: 22px; stroke-width: 1.8; }
+  .nav-item.active { color: var(--green); }
+  .nav-item.active .nav-dot { background: var(--green); }
+
+  /* TABS */
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  /* SECTION HEADING */
+  .section-head {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 24px 0 10px;
+  }
+  .section-head:first-child { margin-top: 8px; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .card-sm {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+
+  /* GOAL BANNER */
+  .goal-banner {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+  .goal-pill {
+    flex: 1;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 14px 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .goal-pill::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .goal-pill.mile::before { background: var(--green); }
+  .goal-pill.half::before { background: var(--blue); }
+  .goal-pill .gp-label { font-size: 10px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .goal-pill .gp-value { font-size: 22px; font-weight: 700; letter-spacing: -1px; }
+  .goal-pill.mile .gp-value { color: var(--green); }
+  .goal-pill.half .gp-value { color: var(--blue); }
+  .goal-pill .gp-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* PROGRESS BARS */
+  .prog-wrap { margin-bottom: 14px; }
+  .prog-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .prog-label { font-size: 13px; color: var(--text); }
+  .prog-pct { font-size: 12px; color: var(--muted); }
+  .prog-bg { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .prog-fill.green { background: var(--green); }
+  .prog-fill.blue { background: var(--blue); }
+
+  /* STATS GRID */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 0; }
+  .stat-cell {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .stat-cell .s-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .stat-cell .s-value { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); }
+  .stat-cell .s-sub { font-size: 11px; color: var(--muted2); margin-top: 2px; }
+
+  /* PHASE CARDS */
+  .phase-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  .phase-pill.p1 { background: var(--blue-dim); color: var(--blue); border: 0.5px solid rgba(96,165,250,0.2); }
+  .phase-pill.p2 { background: var(--amber-dim); color: var(--amber); border: 0.5px solid rgba(251,191,36,0.2); }
+  .phase-pill.p3 { background: var(--green-dim); color: var(--green); border: 0.5px solid rgba(74,222,128,0.2); }
+
+  .phase-title { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .phase-meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+  .wday-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 0.5px solid var(--border);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .wday { font-size: 11px; font-weight: 600; color: var(--muted); min-width: 28px; padding-top: 1px; }
+  .wdesc { color: var(--text); flex: 1; }
+  .wtag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+  .wtag.easy { background: var(--green-dim); color: var(--green); }
+  .wtag.tempo { background: var(--amber-dim); color: var(--amber); }
+  .wtag.int { background: var(--coral-dim); color: var(--coral); }
+  .wtag.rest { background: var(--surface2); color: var(--muted); }
+  .wtag.long { background: var(--blue-dim); color: var(--blue); }
+
+  /* LOG FORM */
+  .form-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    margin-top: 14px;
+    display: block;
+  }
+  .form-label:first-child { margin-top: 0; }
+  input, select, textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    padding: 11px 13px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(74,222,128,0.12);
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; padding-right: 36px; }
+  textarea { height: 72px; resize: none; line-height: 1.5; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    background: var(--green);
+    color: #0a0a0a;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: -0.2px;
+    transition: opacity 0.15s;
+  }
+  .btn:active { opacity: 0.8; transform: scale(0.99); }
+
+  /* RUN ENTRIES */
+  .run-entry {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    margin-bottom: 8px;
+  }
+  .re-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .re-date { font-size: 13px; color: var(--muted); }
+  .re-stats { display: flex; gap: 14px; }
+  .re-stat { font-size: 13px; font-weight: 500; }
+  .re-stat span { font-size: 10px; color: var(--muted); display: block; font-weight: 400; margin-top: 1px; }
+  .re-mile { color: var(--green); font-size: 15px; font-weight: 700; }
+  .re-notes { font-size: 12px; color: var(--muted); margin-top: 7px; padding-top: 7px; border-top: 0.5px solid var(--border); font-style: italic; }
+  .re-del { background: none; border: none; color: var(--muted2); font-size: 12px; font-family: inherit; cursor: pointer; padding: 0; }
+  .re-del:active { color: var(--red); }
+
+  /* MILESTONES */
+  .ms-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+  }
+  .ms-row:last-child { border-bottom: none; }
+  .ms-circle {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .ms-circle.done {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .ms-circle.done::after {
+    content: '';
+    width: 5px; height: 9px;
+    border: 1.5px solid #0a0a0a;
+    border-top: none; border-left: none;
+    transform: rotate(42deg) translateY(-1px);
+    display: block;
+  }
+  .ms-body { flex: 1; }
+  .ms-label { font-size: 14px; color: var(--text); line-height: 1.4; }
+  .ms-label.done { text-decoration: line-through; color: var(--muted); }
+  .ms-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .ms-goal-tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 20px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .ms-goal-tag.mile { background: var(--green-dim); color: var(--green); }
+  .ms-goal-tag.half { background: var(--blue-dim); color: var(--blue); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.3; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--green);
+    color: #0a0a0a;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 20px;
+    border-radius: 30px;
+    opacity: 0;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* CHART MINI */
+  .mini-chart { margin-top: 4px; }
+  canvas.sparkline { width: 100%; height: 60px; display: block; }
+
+  /* TIPS */
+  .tip-card {
+    background: var(--green-dim);
+    border: 0.5px solid rgba(74,222,128,0.2);
+    border-radius: var(--radius-sm);
+    padding: 11px 13px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .tip-card strong { color: var(--green); font-weight: 600; }
+
+  .divider { height: 0.5px; background: var(--border); margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>RunTracker</h1>
+  <span class="header-tag" id="header-phase">Phase 1</span>
+</header>
+
+<div class="bottom-nav">
+  <button class="nav-item active" onclick="showTab('dashboard',this)" aria-label="Dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button class="nav-item" onclick="showTab('plan',this)" aria-label="Plan">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    Plan
+  </button>
+  <button class="nav-item" onclick="showTab('log',this)" aria-label="Log run">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    Log run
+  </button>
+  <button class="nav-item" onclick="showTab('history',this)" aria-label="History">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
+    History
+  </button>
+  <button class="nav-item" onclick="showTab('goals',this)" aria-label="Goals">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    Goals
+  </button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="tab active scroll-area">
+
+  <div class="goal-banner" style="margin-bottom:16px;">
+    <div class="goal-pill mile">
+      <div class="gp-label">Mile goal</div>
+      <div class="gp-value">sub 7:00</div>
+      <div class="gp-sub">~9–12 months</div>
+    </div>
+    <div class="goal-pill half">
+      <div class="gp-label">Half goal</div>
+      <div class="gp-value">9:00/mi</div>
+      <div class="gp-sub">1:57:59 finish</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="prog-wrap" style="margin-bottom:12px;">
+      <div class="prog-row">
+        <span class="prog-label">Sub-7:00 mile progress</span>
+        <span class="prog-pct" id="prog-mile-pct">—</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fill green" id="prog-mile" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Baseline 8:30 → Goal 6:59</div>
+    </div>
+    <div class="prog-wrap" style="margin-bottom:0;">
+      <div class="prog-row">
+        <span class="prog-label">Half marathon readiness</span>
+        <span class="prog-pct" id="prog-half-pct">—</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fill blue" id="prog-half" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px;">Based on weekly mileage. Target: 20+ mi/week.</div>
+    </div>
+  </div>
+
+  <div class="stats-grid" style="margin-bottom:16px;">
+    <div class="stat-cell">
+      <div class="s-label">Total runs</div>
+      <div class="s-value" id="d-total">0</div>
+      <div class="s-sub">logged</div>
+    </div>
+    <div class="stat-cell">
+      <div class="s-label">Total miles</div>
+      <div class="s-value" id="d-miles">0.0</div>
+      <div class="s-sub">all time</div>
+    </div>
+    <div class="stat-cell">
+      <div class="s-label">This week</div>
+      <div class="s-value" id="d-week">0</div>
+      <div class="s-sub">runs</div>
+    </div>
+    <div class="stat-cell">
+      <div class="s-label">Best mile</div>
+      <div class="s-value" id="d-best" style="color:var(--green)">—</div>
+      <div class="s-sub">time trial</div>
+    </div>
+  </div>
+
+  <p class="section-head">Current phase tip</p>
+  <div class="tip-card" id="phase-tip">Loading your training tip...</div>
+
+  <p class="section-head">Recent runs</p>
+  <div id="recent-runs"></div>
+</div>
+
+<!-- PLAN -->
+<div id="tab-plan" class="tab scroll-area">
+
+  <p class="section-head">Phase 1 — aerobic base</p>
+  <div class="card">
+    <div class="phase-pill p1">● Months 1–3</div>
+    <div class="phase-title">Build the engine</div>
+    <div class="phase-meta">4 runs/week · Zone 2 only · No hard efforts</div>
+    <div class="wday-row"><span class="wday">Mon</span><span class="wdesc">Easy run 25–40 min. HR 120–145 bpm. Truly conversational — you should be able to hold a full sentence.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Tue</span><span class="wdesc">Rest or cross-train (bike, swim, row). 30–40 min, easy effort only.</span><span class="wtag rest">rest</span></div>
+    <div class="wday-row"><span class="wday">Wed</span><span class="wdesc">Easy run 25–40 min. Slow down or walk if HR exceeds 145. No ego.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Thu</span><span class="wdesc">Rest day. Aerobic adaptations happen during recovery.</span><span class="wtag rest">rest</span></div>
+    <div class="wday-row"><span class="wday">Fri</span><span class="wdesc">Easy run 30–45 min. Add ~10% volume per week max. Build gradually.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Sat</span><span class="wdesc">Longest easy run of the week 35–55 min. Still easy pace — just longer duration.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Sun</span><span class="wdesc">Full rest. No running at all.</span><span class="wtag rest">rest</span></div>
+  </div>
+
+  <p class="section-head">Phase 2 — threshold work</p>
+  <div class="card">
+    <div class="phase-pill p2">● Months 4–6</div>
+    <div class="phase-title">Raise the ceiling</div>
+    <div class="phase-meta">5 runs/week · Tempo + intervals introduced · Long run grows</div>
+    <div class="wday-row"><span class="wday">Mon</span><span class="wdesc">Easy run 35–45 min. Maintain base.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Tue</span><span class="wdesc">Rest or cross-train.</span><span class="wtag rest">rest</span></div>
+    <div class="wday-row"><span class="wday">Wed</span><span class="wdesc">Tempo: 10 min easy → 20–25 min at "comfortably hard" (broken sentences) → 10 min easy cooldown.</span><span class="wtag tempo">tempo</span></div>
+    <div class="wday-row"><span class="wday">Thu</span><span class="wdesc">Easy recovery run 25–30 min. Flushing out the legs — very slow.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Fri</span><span class="wdesc">6–8 × 400m at hard effort, 90 sec rest. Full warmup + cooldown on each side.</span><span class="wtag int">intervals</span></div>
+    <div class="wday-row"><span class="wday">Sat</span><span class="wdesc">Long run 50–70 min easy. Half marathon base-building starts here — slow and steady.</span><span class="wtag long">long</span></div>
+    <div class="wday-row"><span class="wday">Sun</span><span class="wdesc">Full rest.</span><span class="wtag rest">rest</span></div>
+  </div>
+
+  <p class="section-head">Phase 3 — mile sharpening + half build</p>
+  <div class="card">
+    <div class="phase-pill p3">● Months 7–10</div>
+    <div class="phase-title">Both goals converge</div>
+    <div class="phase-meta">5–6 runs/week · Mile-specific speed + long run to 11–12 mi</div>
+    <div class="wday-row"><span class="wday">Mon</span><span class="wdesc">Easy run 35–40 min + 6 × 20-sec strides at the end. Full recovery between strides.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Tue</span><span class="wdesc">4–5 × 800m at ~3:25–3:30 (goal mile pace). 2 min rest between. Full warmup/cooldown.</span><span class="wtag int">intervals</span></div>
+    <div class="wday-row"><span class="wday">Wed</span><span class="wdesc">Easy recovery run 25–30 min. Very relaxed — legs need this after 800s.</span><span class="wtag easy">easy</span></div>
+    <div class="wday-row"><span class="wday">Thu</span><span class="wdesc">Tempo: 10 min warmup → 25 min tempo → 10 min cooldown. Controlled discomfort.</span><span class="wtag tempo">tempo</span></div>
+    <div class="wday-row"><span class="wday">Fri</span><span class="wdesc">Rest or very easy 20 min shakeout.</span><span class="wtag rest">rest</span></div>
+    <div class="wday-row"><span class="wday">Sat</span><span class="wdesc">Long run 80–120 min easy. Build to 11–12 miles by month 9. This is your half-marathon work.</span><span class="wtag long">long</span></div>
+    <div class="wday-row"><span class="wday">Sun</span><span class="wdesc">Mile time trial — only once every 3–4 weeks. Full warmup. The real progress check.</span><span class="wtag int">trial</span></div>
+  </div>
+
+  <p class="section-head">How the goals connect</p>
+  <div class="tip-card" style="background:var(--blue-dim);border-color:rgba(96,165,250,0.2);">
+    <strong style="color:var(--blue)">They reinforce each other.</strong> The aerobic base from Phase 1–2 powers both goals. Speed work in Phase 3 raises your lactate threshold, which directly improves half marathon pace. Your long run builds endurance. By month 9–10, a single training week trains for both simultaneously.
+  </div>
+</div>
+
+<!-- LOG RUN -->
+<div id="tab-log" class="tab scroll-area">
+  <div class="card">
+    <label class="form-label">Date</label>
+    <input type="date" id="log-date">
+
+    <div class="form-row" style="margin-top:14px;">
+      <div>
+        <label class="form-label" style="margin-top:0;">Distance (miles)</label>
+        <input type="number" id="log-dist" step="0.1" min="0" placeholder="3.1">
+      </div>
+      <div>
+        <label class="form-label" style="margin-top:0;">Duration (min)</label>
+        <input type="number" id="log-dur" step="1" min="0" placeholder="28">
+      </div>
+    </div>
+
+    <label class="form-label">Workout type</label>
+    <select id="log-type" onchange="toggleMileField()">
+      <option value="easy">Easy run</option>
+      <option value="tempo">Tempo run</option>
+      <option value="interval">Intervals / repeats</option>
+      <option value="long">Long run</option>
+      <option value="trial">Mile time trial</option>
+      <option value="cross">Cross-training</option>
+      <option value="race">Race</option>
+    </select>
+
+    <div id="mile-field" style="display:none;">
+      <label class="form-label">Mile time (mm:ss)</label>
+      <input type="text" id="log-mile" placeholder="8:00" inputmode="numeric">
+    </div>
+
+    <div id="race-field" style="display:none;">
+      <label class="form-label">Race distance</label>
+      <select id="log-race-dist">
+        <option value="5k">5K</option>
+        <option value="10k">10K</option>
+        <option value="half">Half marathon</option>
+        <option value="full">Full marathon</option>
+        <option value="other">Other</option>
+      </select>
+      <label class="form-label">Finish time (hh:mm:ss or mm:ss)</label>
+      <input type="text" id="log-race-time" placeholder="1:58:00">
+    </div>
+
+    <label class="form-label">Average HR (bpm) — optional</label>
+    <input type="number" id="log-hr" placeholder="138" min="60" max="220">
+
+    <label class="form-label">Notes</label>
+    <textarea id="log-notes" placeholder="How it felt, weather, effort level..."></textarea>
+
+    <button class="btn" onclick="saveRun()">Save run</button>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div id="tab-history" class="tab scroll-area">
+  <div class="stats-grid" style="margin-bottom:16px;" id="hist-stats"></div>
+
+  <div class="card mini-chart" style="margin-bottom:16px;">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Weekly mileage (last 8 weeks)</div>
+    <canvas id="sparkline" class="sparkline" role="img" aria-label="Weekly mileage bar chart"></canvas>
+  </div>
+
+  <p class="section-head" id="hist-count">All runs</p>
+  <div id="run-list"></div>
+</div>
+
+<!-- GOALS -->
+<div id="tab-goals" class="tab scroll-area">
+
+  <p class="section-head">Sub-7:00 mile</p>
+  <div class="card" id="ms-mile"></div>
+
+  <p class="section-head">Half marathon (9:00/mi)</p>
+  <div class="card" id="ms-half"></div>
+
+  <p class="section-head" style="margin-top:8px;">Checkpoints</p>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6;">
+    Tap any milestone to mark it reached. Time trials are the best progress check — once every 3–4 weeks in Phase 3.
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+function load(k, def) {
+  try { const v = localStorage.getItem(k); return v !== null ? JSON.parse(v) : def; }
+  catch { return def; }
+}
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+let runs = load('rt_runs', []);
+let reached = load('rt_reached', {});
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'history') renderHistory();
+  if (id === 'goals') renderGoals();
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function mileToSecs(s) {
+  if (!s) return null;
+  const p = s.trim().split(':');
+  if (p.length !== 2) return null;
+  const m = parseInt(p[0]), sc = parseInt(p[1]);
+  if (isNaN(m) || isNaN(sc)) return null;
+  return m * 60 + sc;
+}
+function secsToMile(s) {
+  const m = Math.floor(s / 60), sc = s % 60;
+  return m + ':' + String(sc).padStart(2, '0');
+}
+function weekOf(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = d.getDay();
+  const diff = d.getDate() - day;
+  const sun = new Date(d.setDate(diff));
+  return sun.toISOString().split('T')[0];
+}
+function thisWeekStart() {
+  const now = new Date();
+  const diff = now.getDate() - now.getDay();
+  return new Date(now.setDate(diff)).toISOString().split('T')[0];
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ─── LOG FORM ────────────────────────────────────────────────────────────────
+document.getElementById('log-date').value = new Date().toISOString().split('T')[0];
+
+function toggleMileField() {
+  const t = document.getElementById('log-type').value;
+  document.getElementById('mile-field').style.display = t === 'trial' ? 'block' : 'none';
+  document.getElementById('race-field').style.display = t === 'race' ? 'block' : 'none';
+}
+
+function saveRun() {
+  const date = document.getElementById('log-date').value;
+  const dist = parseFloat(document.getElementById('log-dist').value) || 0;
+  const dur = parseInt(document.getElementById('log-dur').value) || 0;
+  const type = document.getElementById('log-type').value;
+  const mile = document.getElementById('log-mile').value.trim();
+  const hr = parseInt(document.getElementById('log-hr').value) || null;
+  const notes = document.getElementById('log-notes').value.trim();
+  const raceTime = document.getElementById('log-race-time').value.trim();
+  const raceDist = document.getElementById('log-race-dist').value;
+
+  if (!date || (!dist && !dur)) {
+    toast('Add a date + distance or duration');
+    return;
+  }
+
+  const run = {
+    id: Date.now(),
+    date, dist, dur, type,
+    mile: type === 'trial' && mile ? mile : null,
+    hr,
+    notes,
+    raceDist: type === 'race' ? raceDist : null,
+    raceTime: type === 'race' ? raceTime : null
+  };
+  runs.unshift(run);
+  save('rt_runs', runs);
+
+  ['log-dist','log-dur','log-mile','log-hr','log-notes','log-race-time'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('log-type').value = 'easy';
+  document.getElementById('mile-field').style.display = 'none';
+  document.getElementById('race-field').style.display = 'none';
+
+  toast('Run saved ✓');
+  showTab('dashboard', document.querySelector('.nav-item'));
+}
+
+function deleteRun(id) {
+  if (!confirm('Delete this run?')) return;
+  runs = runs.filter(r => r.id !== id);
+  save('rt_runs', runs);
+  renderHistory();
+  renderDashboard();
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────────────
+const TIPS = [
+  '<strong>Zone 2 is the foundation.</strong> If you can\'t hold a full sentence while running, slow down. It should feel almost embarrassingly easy.',
+  '<strong>10% rule.</strong> Don\'t increase weekly mileage by more than 10% week over week. More gains come from staying healthy than from training hard.',
+  '<strong>Muscle mass headwind.</strong> More muscle means more oxygen demand at pace. Your fitness will catch up — be patient with the timeline.',
+  '<strong>Consistency beats intensity.</strong> Four mediocre runs a week will build more base than two brutal ones.',
+  '<strong>HR monitor is your coach.</strong> Trust the number on your Amazfit over how you feel. Easy days must stay easy.',
+  '<strong>Sub-7 and half goals reinforce each other.</strong> The long run builds your half base; the intervals raise your lactate threshold for both.',
+  '<strong>Time trials: once every 3–4 weeks max.</strong> Racing yourself too often is taxing and slows adaptation.',
+  '<strong>Sleep is training.</strong> Recovery is where fitness is actually built. Treat rest days seriously.',
+];
+
+function renderDashboard() {
+  const total = runs.length;
+  const miles = runs.reduce((a, r) => a + r.dist, 0);
+  const ws = thisWeekStart();
+  const weekRuns = runs.filter(r => r.date >= ws).length;
+  const weekMiles = runs.filter(r => r.date >= ws).reduce((a, r) => a + r.dist, 0);
+
+  document.getElementById('d-total').textContent = total;
+  document.getElementById('d-miles').textContent = miles.toFixed(1);
+  document.getElementById('d-week').textContent = weekRuns;
+
+  const trials = runs.filter(r => r.type === 'trial' && r.mile);
+  let bestSecs = null;
+  trials.forEach(r => {
+    const s = mileToSecs(r.mile);
+    if (s && (bestSecs === null || s < bestSecs)) bestSecs = s;
+  });
+
+  if (bestSecs) {
+    document.getElementById('d-best').textContent = secsToMile(bestSecs);
+    const baseline = 510, goal = 419;
+    const pct = Math.min(100, Math.max(0, Math.round((baseline - bestSecs) / (baseline - goal) * 100)));
+    document.getElementById('prog-mile').style.width = pct + '%';
+    document.getElementById('prog-mile-pct').textContent = pct + '%';
+  } else {
+    document.getElementById('d-best').textContent = '—';
+    document.getElementById('prog-mile-pct').textContent = '—';
+  }
+
+  const halfPct = Math.min(100, Math.round((weekMiles / 20) * 100));
+  document.getElementById('prog-half').style.width = halfPct + '%';
+  document.getElementById('prog-half-pct').textContent = weekMiles.toFixed(1) + ' mi this week';
+
+  // Phase tip
+  const tipIdx = Math.floor(Date.now() / 86400000) % TIPS.length;
+  document.getElementById('phase-tip').innerHTML = TIPS[tipIdx];
+
+  // Update header phase
+  const monthsOfData = total > 0 ? Math.max(1, Math.floor(runs.length / 16)) : 1;
+  const phase = monthsOfData <= 3 ? 'Phase 1' : monthsOfData <= 6 ? 'Phase 2' : 'Phase 3';
+  document.getElementById('header-phase').textContent = phase;
+
+  // Recent runs
+  const recent = runs.slice(0, 3);
+  const el = document.getElementById('recent-runs');
+  if (!recent.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🏃</div><p>No runs yet. Tap "Log run" to add your first one.</p></div>';
+    return;
+  }
+  el.innerHTML = recent.map(r => runEntryHTML(r, false)).join('');
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────────────────────
+function renderHistory() {
+  const total = runs.length;
+  const miles = runs.reduce((a, r) => a + r.dist, 0);
+  const ws = thisWeekStart();
+  const weekMiles = runs.filter(r => r.date >= ws).reduce((a, r) => a + r.dist, 0);
+
+  const trials = runs.filter(r => r.type === 'trial' && r.mile);
+  let bestSecs = null;
+  trials.forEach(r => { const s = mileToSecs(r.mile); if (s && (!bestSecs || s < bestSecs)) bestSecs = s; });
+
+  document.getElementById('hist-stats').innerHTML = `
+    <div class="stat-cell"><div class="s-label">Runs logged</div><div class="s-value">${total}</div><div class="s-sub">total</div></div>
+    <div class="stat-cell"><div class="s-label">Total miles</div><div class="s-value">${miles.toFixed(1)}</div><div class="s-sub">all time</div></div>
+    <div class="stat-cell"><div class="s-label">This week</div><div class="s-value">${weekMiles.toFixed(1)}</div><div class="s-sub">miles</div></div>
+    <div class="stat-cell"><div class="s-label">Best mile</div><div class="s-value" style="color:var(--green)">${bestSecs ? secsToMile(bestSecs) : '—'}</div><div class="s-sub">time trial</div></div>
+  `;
+
+  renderSparkline();
+
+  document.getElementById('hist-count').textContent = `All runs (${total})`;
+  const el = document.getElementById('run-list');
+  if (!runs.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>No runs logged yet.<br>Head to "Log run" to get started.</p></div>';
+    return;
+  }
+  el.innerHTML = runs.map(r => runEntryHTML(r, true)).join('');
+}
+
+function renderSparkline() {
+  const canvas = document.getElementById('sparkline');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio || 300;
+  canvas.height = 60 * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+  const W = canvas.offsetWidth || 300, H = 60;
+  ctx.clearRect(0, 0, W, H);
+
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i * 7);
+    const ws = weekOf(d.toISOString().split('T')[0]);
+    weeks.push(ws);
+  }
+
+  const weeklyMiles = weeks.map(ws => {
+    const nextWs = new Date(ws + 'T00:00:00');
+    nextWs.setDate(nextWs.getDate() + 7);
+    const nextStr = nextWs.toISOString().split('T')[0];
+    return runs.filter(r => r.date >= ws && r.date < nextStr).reduce((a, r) => a + r.dist, 0);
+  });
+
+  const maxMi = Math.max(...weeklyMiles, 1);
+  const barW = (W - 16) / 8;
+  const gap = 3;
+
+  weeklyMiles.forEach((mi, i) => {
+    const bh = Math.max(2, ((mi / maxMi) * (H - 20)));
+    const x = 8 + i * barW;
+    const y = H - bh - 4;
+    ctx.fillStyle = i === 7 ? '#4ade80' : 'rgba(74,222,128,0.3)';
+    const r = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + barW - gap - r, y);
+    ctx.arcTo(x + barW - gap, y, x + barW - gap, y + r, r);
+    ctx.lineTo(x + barW - gap, y + bh);
+    ctx.lineTo(x, y + bh);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+    ctx.fill();
+
+    if (mi > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.font = '9px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(mi.toFixed(1), x + (barW - gap) / 2, H - 1);
+    }
+  });
+}
+
+function runEntryHTML(r, showDelete) {
+  const typeLabels = { easy: 'easy', tempo: 'tempo', interval: 'intervals', long: 'long', trial: 'time trial', cross: 'cross-train', race: 'race' };
+  const typeColors = { easy: 'easy', tempo: 'tempo', interval: 'int', long: 'long', trial: 'int', cross: 'rest', race: 'long' };
+  const pace = r.dist && r.dur ? (r.dur / r.dist) : null;
+  const paceStr = pace ? Math.floor(pace) + ':' + String(Math.round((pace % 1) * 60)).padStart(2, '0') + '/mi' : null;
+  return `<div class="run-entry">
+    <div class="re-top">
+      <span class="re-date">${r.date}</span>
+      <span class="wtag ${typeColors[r.type] || 'rest'}" style="font-size:10px;">${typeLabels[r.type] || r.type}</span>
+    </div>
+    <div class="re-stats">
+      ${r.dist ? `<div class="re-stat">${r.dist} mi<span>distance</span></div>` : ''}
+      ${r.dur ? `<div class="re-stat">${r.dur} min<span>time</span></div>` : ''}
+      ${paceStr ? `<div class="re-stat">${paceStr}<span>avg pace</span></div>` : ''}
+      ${r.hr ? `<div class="re-stat">${r.hr} bpm<span>avg HR</span></div>` : ''}
+      ${r.mile ? `<div class="re-stat re-mile">${r.mile}<span>mile time</span></div>` : ''}
+    </div>
+    ${r.notes ? `<div class="re-notes">"${r.notes}"</div>` : ''}
+    ${showDelete ? `<div style="text-align:right;margin-top:6px;"><button class="re-del" onclick="deleteRun(${r.id})">delete</button></div>` : ''}
+  </div>`;
+}
+
+// ─── GOALS ────────────────────────────────────────────────────────────────────
+const MILE_MILESTONES = [
+  { id: 'base3wk', label: 'Complete 3 straight weeks of zone 2 base', time: 'Month 1–2' },
+  { id: 'run3mi', label: 'Run 3 miles without stopping (easy effort)', time: 'Month 2' },
+  { id: 'sub8', label: 'Mile time trial under 8:00', time: 'Month 4' },
+  { id: 'firsttempo', label: 'First tempo run completed', time: 'Month 4' },
+  { id: 'sub750', label: 'Mile time trial under 7:30', time: 'Month 6' },
+  { id: 'first800', label: 'First 800m repeat workout done', time: 'Month 7' },
+  { id: 'sub715', label: 'Mile time trial under 7:15', time: 'Month 8' },
+  { id: 'sub700', label: 'Sub-7:00 mile ✓', time: 'Month 9–12' },
+];
+
+const HALF_MILESTONES = [
+  { id: 'run5mi', label: 'Run 5 miles continuously (easy pace)', time: 'Month 3' },
+  { id: 'run8mi', label: 'Run 8 miles continuously', time: 'Month 5' },
+  { id: 'run10mi', label: 'Run 10 miles — long run', time: 'Month 7' },
+  { id: 'run12mi', label: 'Run 12 miles — near-race distance', time: 'Month 8–9' },
+  { id: '20mpw', label: 'Hit 20+ miles in a training week', time: 'Month 8' },
+  { id: 'halfrace', label: 'Half marathon under 1:57:59 ✓', time: 'Month 9–12' },
+];
+
+function renderGoals() {
+  document.getElementById('ms-mile').innerHTML = MILE_MILESTONES.map(m => msRow(m, 'mile')).join('');
+  document.getElementById('ms-half').innerHTML = HALF_MILESTONES.map(m => msRow(m, 'half')).join('');
+}
+
+function msRow(m, goal) {
+  const done = !!reached[m.id];
+  return `<div class="ms-row" onclick="toggleMs('${m.id}')">
+    <div class="ms-circle ${done ? 'done' : ''}"></div>
+    <div class="ms-body">
+      <div class="ms-label ${done ? 'done' : ''}">${m.label}</div>
+      <div class="ms-time">${m.time}</div>
+    </div>
+    <span class="ms-goal-tag ${goal}">${goal === 'mile' ? '7:00' : 'HM'}</span>
+  </div>`;
+}
+
+function toggleMs(id) {
+  reached[id] = !reached[id];
+  save('rt_reached', reached);
+  renderGoals();
+  if (reached[id]) toast('Milestone reached 🎉');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+renderDashboard();
+</script>
+</body>
+</html>
